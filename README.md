@@ -2,7 +2,13 @@
 
 Sistema web desenvolvido em **Python com FastAPI** para monitorar preços de produtos na internet. A aplicação utiliza web scraping para consultar valores, registra o histórico no **MongoDB Atlas** e envia alertas por e-mail quando a meta de preço é atingida.
 
-## 🚀 Funcionalidades
+## Quando o alerta dispara
+
+Imagine um produto de R$ 150 com meta de R$ 120. Quando uma leitura registra R$ 119, o sistema verifica a meta e tenta enviar o aviso. O estado da meta evita repetir a notificação enquanto o preço continua abaixo do limite. Se voltar a passar de R$ 120, uma nova queda pode gerar outro aviso.
+
+Esse fluxo está em [main.py](main.py), nas funções `verificar_meta` e `registrar_preco`. A coleta depende de a página publicar um preço em um dos formatos reconhecidos pelo sistema.
+
+## Funcionalidades
 
 - 🛒 Cadastro de produtos para monitoramento
 - 🔗 Monitoramento através da URL do produto
@@ -48,7 +54,7 @@ git clone https://github.com/VitorHens/radar-de-precos.git
 cd radar-de-precos
 ```
 
-### 2. Instale as dependências
+### 2. Instale as dependências com Python 3.10 ou superior
 
 ```bash
 python -m pip install -r requirements.txt
@@ -82,7 +88,22 @@ Acesse:
 http://127.0.0.1:8000/site/
 ```
 
-## 🔒 Segurança
+## Explorar a API
+
+Com o servidor ativo, abra [a documentação interativa](http://127.0.0.1:8000/docs). Use `POST /produto` com uma página pública de produto e os campos abaixo. A URL ilustrativa deve ser substituída antes de tentar a coleta.
+
+```json
+{
+  "nome": "Fone de ouvido",
+  "url": "https://example.com/produto",
+  "preco": 150,
+  "preco_meta": 120
+}
+```
+
+Consulte `GET /produtos` e depois `GET /historico/{nome}` para acompanhar as leituras. O envio de alertas exige as configurações de e-mail do ambiente.
+
+## Segurança
 
 O repositório mantém apenas o arquivo `.env.example`. Credenciais, senhas de aplicativo e URIs privadas devem permanecer somente no `.env` local. Consulte também [`SECURITY.md`](./SECURITY.md).
 

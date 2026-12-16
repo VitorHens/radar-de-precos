@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 import smtplib
@@ -70,27 +71,31 @@ def enviar_alerta_email(assunto: str, mensagem: str):
 
 
 def limpar_preco(valor):
-    try:
-        texto = str(valor).replace("R$", "").strip()
-        if "," in texto and "." in texto:
-            texto = texto.replace(".", "").replace(",", ".")
-        elif "," in texto:
-            texto = texto.replace(",", ".")
-        return float(texto)
-    except (ValueError, TypeError):
+    texto = "".join(str(valor).replace("R$", "").split())
+    if "," in texto and "." in texto:
+        decimal = "," if texto.rfind(",") > texto.rfind(".") else "."
+        milhar = "." if decimal == "," else ","
+        inteiro, fracao = texto.rsplit(decimal, 1)
+        if not re.fullmatch(r"[0-9]{1,3}(?:" + re.escape(milhar) + r"[0-9]{3})+", inteiro):
+            return None
+        texto = inteiro.replace(milhar, "") + "." + fracao
+    else:
+        texto = texto.replace(",", ".")
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", texto):
         return None
+    preco = float(texto)
+    return preco if math.isfinite(preco) and preco > 0 else None
 
 
 def procurar_preco_json(dados):
     if isinstance(dados, dict):
         if "offers" in dados:
             ofertas = dados["offers"]
-            if isinstance(ofertas, list):
-                ofertas = ofertas[0] if ofertas else {}
-            if isinstance(ofertas, dict) and ofertas.get("price"):
-                preco = limpar_preco(ofertas["price"])
-                if preco is not None:
-                    return preco
+            for oferta in ofertas if isinstance(ofertas, list) else [ofertas]:
+                if isinstance(oferta, dict):
+                    preco = limpar_preco(oferta.get("price"))
+                    if preco is not None:
+                        return preco
         for valor in dados.values():
             resultado = procurar_preco_json(valor)
             if resultado is not None:
